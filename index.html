@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send Everything · expires in 24 h</title>
+<style>
+:root{--bg:#0b1020;--card:#141a30;--card2:#1b2342;--line:#2a3566;--tx:#e8ecff;--mut:#97a0c8;--acc:#6c8cff;--acc2:#a06cff;--ok:#38d39f;--err:#ff6b7a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1d2a66 0,transparent 60%),radial-gradient(900px 500px at 100% 0,#3a1d66 0,transparent 55%),var(--bg);color:var(--tx);min-height:100vh}
+.wrap{max-width:820px;margin:0 auto;padding:28px 16px 60px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:1.4rem;display:flex;gap:10px;align-items:center}
+.logo i{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--acc),var(--acc2));display:grid;place-items:center;font-style:normal}
+.badge{font-size:.8rem;color:var(--mut);border:1px solid var(--line);padding:5px 10px;border-radius:99px}
+.tabs{display:flex;gap:6px;background:var(--card);padding:5px;border-radius:14px;border:1px solid var(--line);margin-bottom:16px}
+.tabs button{flex:1;padding:11px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-weight:600;font-size:.95rem;cursor:pointer}
+.tabs button.on{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:16px}
+h2{margin:0 0 12px;font-size:1.05rem}
+textarea,input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:12px;font:inherit;outline:none}
+textarea{min-height:130px;resize:vertical}
+textarea:focus,input:focus{border-color:var(--acc)}
+.drop{border:2px dashed var(--line);border-radius:16px;padding:30px 14px;text-align:center;color:var(--mut);cursor:pointer;transition:.15s;margin-top:14px}
+.drop.over,.drop:hover{border-color:var(--acc);background:rgba(108,140,255,.08);color:var(--tx)}
+.drop b{color:var(--tx)}
+.btn{border:0;border-radius:12px;padding:12px 18px;font-weight:700;font-size:.95rem;cursor:pointer;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.sec{background:var(--card2);border:1px solid var(--line);color:var(--tx)}
+.btn.red{background:#3a1c27;border:1px solid #6b2a3b;color:#ff9aa6}
+.btn.sm{padding:7px 12px;font-size:.82rem;border-radius:9px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.file{display:flex;gap:12px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px}
+.file .ic{font-size:1.5rem}
+.file .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .sz{color:var(--mut);font-size:.8rem}
+.bar{height:6px;background:#0d1330;border-radius:9px;overflow:hidden;margin-top:6px}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .15s}
+.bar.done div{background:var(--ok)}
+.x{background:none;border:0;color:var(--mut);cursor:pointer;font-size:1.2rem}
+.x:hover{color:var(--err)}
+.mut{color:var(--mut);font-size:.88rem}
+.hide{display:none!important}
+.link{display:flex;gap:8px;margin:8px 0}
+.code{font-size:2rem;font-weight:800;letter-spacing:.2em;text-align:center;padding:14px;background:var(--card2);border-radius:14px;border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace;user-select:all}
+.text{white-space:pre-wrap;word-break:break-word;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:14px;max-height:420px;overflow:auto}
+.preview{margin-top:10px;border-radius:12px;overflow:hidden;background:#000;text-align:center}
+.preview img,.preview video{max-width:100%;max-height:480px;display:block;margin:auto}
+.preview audio{width:100%;display:block;padding:8px;background:var(--card2)}
+.timer{color:var(--ok);font-weight:700;font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:#222a50;border:1px solid var(--line);padding:11px 18px;border-radius:12px;transition:.25s;z-index:9;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:var(--err);color:#ffb3bb}
+.err-box{color:var(--err);margin-top:10px;font-size:.9rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><i>📤</i> <span data-i="title">Send Everything</span></div>
+    <div class="row"><div class="badge" data-i="badge">⏳ Everything is deleted after 24 hours</div><button class="btn sec sm" id="lang" title="Language / Idioma">ES</button></div>
+  </header>
+
+  <div class="tabs" id="tabs">
+    <button data-t="send" class="on" data-i="tabSend">📤 Send</button>
+    <button data-t="recv" data-i="tabRecv">📥 Receive</button>
+  </div>
+
+  <!-- ENVIAR -->
+  <section id="send">
+    <div id="composer">
+      <div class="card">
+        <h2 data-i="textTitle">Text or message (optional)</h2>
+        <textarea id="txt" data-ip="textPh" placeholder="Type or paste any text, links, passwords…"></textarea>
+        <div class="drop" id="drop">
+          <div style="font-size:2rem">🗂️</div>
+          <div data-i="dropMain"><b>Drag files here</b>, click to choose, or paste an image (Ctrl+V)</div>
+          <div class="mut" data-i="dropSub">Videos, images, audio, documents, ZIP… any type and size</div>
+        </div>
+        <input type="file" id="pick" multiple class="hide">
+        <div id="list"></div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" id="go" data-i="send">🚀 Send</button>
+          <button class="btn sec" id="clear" data-i="clear">Clear</button>
+          <span class="mut grow" id="status"></span>
+        </div>
+        <div class="err-box hide" id="err"></div>
+      </div>
+    </div>
+
+    <div id="result" class="card hide">
+      <h2 data-i="done">✅ Done! Share this link or code</h2>
+      <div class="link"><input type="text" id="lnk" readonly><button class="btn sm" id="cpLnk" data-i="copy">Copy</button></div>
+      <div class="code" id="cd"></div>
+      <p class="mut"><span data-i="expiresIn">Expires in</span> <span class="timer" id="tm1"></span>. <span data-i="autoDel">It is then deleted automatically.</span></p>
+      <div class="row">
+        <button class="btn sec sm" id="cpCode" data-i="copyCode">Copy code</button>
+        <button class="btn sec sm" id="openIt" data-i="open">Open</button>
+        <button class="btn red sm" id="delIt" data-i="delNow">🗑️ Delete now</button>
+        <button class="btn sm" id="again" data-i="newSend">➕ New transfer</button>
+      </div>
+    </div>
+
+    <div id="mine" class="card hide">
+      <h2 data-i="mine">My active transfers</h2>
+      <div id="mineList"></div>
+    </div>
+  </section>
+
+  <!-- RECIBIR -->
+  <section id="recv" class="hide">
+    <div class="card" id="codeBox">
+      <h2 data-i="enterCode">Enter the code</h2>
+      <div class="row">
+        <input type="text" id="codeIn" class="grow" data-ip="codePh" placeholder="e.g. k3m9x2ab7q" maxlength="10" autocomplete="off">
+        <button class="btn" id="codeGo" data-i="open">Open</button>
+      </div>
+      <div class="err-box hide" id="rerr"></div>
+    </div>
+    <div id="view" class="hide"></div>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+'use strict';
+var API='api.php?i=1';
+var $=function(s){return document.querySelector(s)};
+var files=[];            // {file,fid,el}
+var busy=false;
+var skew=0;              // diferencia reloj servidor - cliente (s)
+var CODE_RE=/^[a-z0-9]{10}$/;
+
+/* ---------- idiomas ---------- */
+var L={
+en:{title:'Send Everything',badge:'⏳ Everything is deleted after 24 hours',tabSend:'📤 Send',tabRecv:'📥 Receive',
+ textTitle:'Text or message (optional)',textPh:'Type or paste any text, links, passwords…',
+ dropMain:'<b>Drag files here</b>, click to choose, or paste an image (Ctrl+V)',dropSub:'Videos, images, audio, documents, ZIP… any type and size',
+ send:'🚀 Send',clear:'Clear',done:'✅ Done! Share this link or code',copy:'Copy',expiresIn:'Expires in',autoDel:'It is then deleted automatically.',
+ copyCode:'Copy code',open:'Open',delNow:'🗑️ Delete now',newSend:'➕ New transfer',mine:'My active transfers',enterCode:'Enter the code',codePh:'e.g. k3m9x2ab7q',
+ copied:'Copied ✔',copyFail:'Could not copy',remove:'Remove',nothing:'Write something or add files',preparing:'Preparing…',uploading:'Uploading {0} of {1}…',
+ uploaded:'✔ uploaded',expired:'expired',deleted:'Transfer deleted',copyLink:'Copy link',del:'Delete',expiresShort:'expires in',
+ badCode:'Invalid code (10 characters)',transfer:'Transfer',otherCode:'Another code',text:'💬 Text',files:'📁 Files ({0})',download:'⬇ Download',viewPdf:'👁 View PDF',
+ empty:'This transfer is empty.',badJson:'The server did not return valid JSON. Did you upload api.php? Does your hosting run PHP?',
+ badResp:'Invalid server response',netErr:'Network error',errGeneric:'Error {0}'},
+es:{title:'Enviar Todo',badge:'⏳ Todo se borra a las 24 horas',tabSend:'📤 Enviar',tabRecv:'📥 Recibir',
+ textTitle:'Texto o mensaje (opcional)',textPh:'Escribe o pega aquí cualquier texto, enlaces, contraseñas…',
+ dropMain:'<b>Arrastra archivos aquí</b>, haz clic para elegir o pega una imagen (Ctrl+V)',dropSub:'Vídeos, imágenes, audios, documentos, ZIP… de cualquier tipo y tamaño',
+ send:'🚀 Enviar',clear:'Limpiar',done:'✅ ¡Listo! Comparte este enlace o código',copy:'Copiar',expiresIn:'Caduca en',autoDel:'Después se elimina automáticamente.',
+ copyCode:'Copiar código',open:'Abrir',delNow:'🗑️ Borrar ahora',newSend:'➕ Nuevo envío',mine:'Mis envíos activos',enterCode:'Introduce el código',codePh:'Ej: k3m9x2ab7q',
+ copied:'Copiado ✔',copyFail:'No se pudo copiar',remove:'Quitar',nothing:'Escribe algo o añade archivos',preparing:'Preparando…',uploading:'Subiendo {0} de {1}…',
+ uploaded:'✔ subido',expired:'caducado',deleted:'Envío borrado',copyLink:'Copiar enlace',del:'Borrar',expiresShort:'caduca en',
+ badCode:'Código no válido (10 caracteres)',transfer:'Envío',otherCode:'Otro código',text:'💬 Texto',files:'📁 Archivos ({0})',download:'⬇ Descargar',viewPdf:'👁 Ver PDF',
+ empty:'Este envío está vacío.',badJson:'El servidor no devolvió JSON válido. ¿Has subido api.php? ¿Tu hosting ejecuta PHP?',
+ badResp:'Respuesta no válida del servidor',netErr:'Error de red',errGeneric:'Error {0}'}
+};
+var lang=(function(){try{return localStorage.getItem('lang')==='es'?'es':'en'}catch(e){return'en'}})();
+function t(k){var s=(L[lang][k]!==undefined?L[lang][k]:L.en[k])||k;for(var i=1;i<arguments.length;i++)s=s.replace('{'+(i-1)+'}',arguments[i]);return s}
+function applyLang(){
+  document.documentElement.lang=lang;
+  document.title=lang==='es'?'Enviar Todo · caduca en 24 h':'Send Everything · expires in 24 h';
+  document.querySelectorAll('[data-i]').forEach(function(el){el.innerHTML=t(el.dataset.i)});
+  document.querySelectorAll('[data-ip]').forEach(function(el){el.placeholder=t(el.dataset.ip)});
+  $('#lang').textContent=lang==='es'?'EN':'ES';
+}
+
+
+function toast(m,err){var t=$('#toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(toast.t);toast.t=setTimeout(function(){t.className='toast'},2800)}
+function fmt(n){var u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<4){n/=1024;i++}return (i?n.toFixed(n<10?2:1):n)+' '+u[i]}
+function icon(t){if(/^image/.test(t))return'🖼️';if(/^video/.test(t))return'🎬';if(/^audio/.test(t))return'🎵';if(/pdf/.test(t))return'📕';if(/zip|rar|7z|tar|gzip/.test(t))return'🗜️';if(/^text/.test(t))return'📄';return'📎'}
+function rid(n){var c='abcdefghijklmnopqrstuvwxyz0123456789',s='';var a=new Uint8Array(n);crypto.getRandomValues(a);for(var i=0;i<n;i++)s+=c[a[i]%c.length];return s}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+function left(exp){return Math.max(0,exp-(Date.now()/1000+skew))}
+function hms(s){s=Math.floor(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return [h,m,x].map(function(v){return String(v).padStart(2,'0')}).join(':')}
+function copy(t){if(navigator.clipboard&&window.isSecureContext){return navigator.clipboard.writeText(t).then(function(){toast(t('copied'))})}
+  var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast(t('copied'))}catch(e){toast(t('copyFail'),1)}a.remove()}
+
+function parse(text){var j;try{j=JSON.parse(text)}catch(e){throw new Error(t('badJson'))}return j}
+function api(action,params,post){
+  var url=API+'&action='+action,opt={};
+  if(post){opt={method:'POST',body:new URLSearchParams(params||{})}}
+  else if(params){url+='&'+new URLSearchParams(params)}
+  return fetch(url,opt).then(function(r){return r.text().then(function(txt){var j=parse(txt);if(!r.ok||j.error)throw new Error(j.error||t('errGeneric',r.status));return j})});
+}
+function sendChunk(fd,onprog){
+  return new Promise(function(res,rej){
+    var x=new XMLHttpRequest();x.open('POST',API+'&action=chunk');
+    x.upload.onprogress=function(e){if(e.lengthComputable)onprog(e.loaded)};
+    x.onload=function(){var j;try{j=JSON.parse(x.responseText)}catch(e){return rej(new Error(t('badResp')))}
+      if(x.status>=200&&x.status<300&&!j.error)res(j);else rej(new Error(j.error||t('errGeneric',x.status)))};
+    x.onerror=function(){rej(new Error(t('netErr')))};
+    x.send(fd);
+  });
+}
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+
+/* ---------- pestañas ---------- */
+function tab(t){
+  document.querySelectorAll('#tabs button').forEach(function(b){b.classList.toggle('on',b.dataset.t===t)});
+  $('#send').classList.toggle('hide',t!=='send');$('#recv').classList.toggle('hide',t!=='recv');
+}
+$('#tabs').onclick=function(e){var b=e.target.closest('button');if(b)tab(b.dataset.t)};
+
+/* ---------- selección de archivos ---------- */
+function addFiles(list){
+  Array.prototype.forEach.call(list,function(f){
+    var it={file:f,fid:rid(16)};
+    var el=document.createElement('div');el.className='file';
+    el.innerHTML='<div class="ic">'+icon(f.type||'')+'</div><div class="grow"><div class="nm">'+esc(f.name)+'</div><div class="sz">'+fmt(f.size)+'</div><div class="bar"><div></div></div></div><button class="x" title="'+t('remove')+'">✕</button>';
+    el.querySelector('.x').onclick=function(){if(busy)return;files=files.filter(function(z){return z!==it});el.remove()};
+    it.el=el;files.push(it);$('#list').appendChild(el);
+  });
+}
+var drop=$('#drop'),pick=$('#pick');
+drop.onclick=function(){pick.click()};
+pick.onchange=function(){addFiles(pick.files);pick.value=''};
+['dragenter','dragover'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over')})});
+['dragleave','drop'].forEach(function(ev){document.addEventListener(ev,function(e){e.preventDefault();if(ev==='drop'||e.target===document||!e.relatedTarget)drop.classList.remove('over')})});
+document.addEventListener('drop',function(e){if(busy||!e.dataTransfer)return;tab('send');addFiles(e.dataTransfer.files)});
+document.addEventListener('paste',function(e){
+  if(busy||!e.clipboardData)return;var fs=[];
+  Array.prototype.forEach.call(e.clipboardData.files||[],function(f){fs.push(f)});
+  if(fs.length){fs=fs.map(function(f,i){return f.name&&f.name!=='image.png'?f:new File([f],'captura-'+Date.now()+'-'+i+'.png',{type:f.type})});addFiles(fs);e.preventDefault()}
+});
+$('#clear').onclick=function(){if(busy)return;files=[];$('#list').innerHTML='';$('#txt').value='';$('#err').classList.add('hide')};
+
+/* ---------- subida ---------- */
+function uploadFile(it,id,token,chunk){
+  var f=it.file,bar=it.el.querySelector('.bar'),b=bar.firstElementChild,sz=it.el.querySelector('.sz');
+  var total=f.size,off=0;
+  function step(){
+    var end=Math.min(off+chunk,total),last=end>=total;
+    var fd=new FormData();
+    fd.append('id',id);fd.append('token',token);fd.append('fid',it.fid);
+    fd.append('offset',off);fd.append('size',total);fd.append('last',last?'1':'0');
+    fd.append('name',f.name);fd.append('type',f.type||'application/octet-stream');
+    fd.append('chunk',f.slice(off,end),'chunk.bin');
+    var tries=0;
+    function attempt(){
+      return sendChunk(fd,function(l){var p=total?(off+l)/total*100:100;b.style.width=Math.min(99,p)+'%'}).catch(function(e){
+        if(++tries>=4)throw e;return sleep(1000*tries).then(attempt);
+      });
+    }
+    return attempt().then(function(){
+      off=end;b.style.width=(total?off/total*100:100)+'%';
+      sz.textContent=fmt(f.size)+' · '+Math.round(total?off/total*100:100)+'%';
+      if(!last)return step();
+      bar.classList.add('done');sz.textContent=fmt(f.size)+' · '+t('uploaded');
+    });
+  }
+  return step();
+}
+
+var cur=null; // envío actual {id,token,expires}
+$('#go').onclick=function(){
+  if(busy)return;
+  var text=$('#txt').value;
+  if(!text.trim()&&!files.length){toast(t('nothing'),1);return}
+  busy=true;$('#go').disabled=true;$('#err').classList.add('hide');$('#status').textContent=t('preparing');
+  var share;
+  api('config').then(function(c){
+    skew=c.now-Date.now()/1000;
+    return api('init',{text:text},true).then(function(s){
+      share=s;var p=Promise.resolve();
+      files.forEach(function(it,i){p=p.then(function(){$('#status').textContent=t('uploading',i+1,files.length);return uploadFile(it,s.id,s.token,c.chunk)})});
+      return p;
+    });
+  }).then(function(){
+    return api('finish',{id:share.id,token:share.token},true);
+  }).then(function(){
+    cur=share;saveMine(share);showResult();
+  }).catch(function(e){
+    var el=$('#err');el.textContent='❌ '+e.message;el.classList.remove('hide');
+    if(share)api('delete',{id:share.id,token:share.token},true).catch(function(){});
+    files.forEach(function(it){it.el.querySelector('.bar').classList.remove('done');it.el.querySelector('.bar div').style.width='0'});
+  }).then(function(){busy=false;$('#go').disabled=false;$('#status').textContent=''});
+};
+
+function linkFor(id){var u=location.href.split('#')[0].split('?')[0];return u+'?c='+id}
+function showResult(){
+  $('#composer').classList.add('hide');$('#result').classList.remove('hide');
+  $('#lnk').value=linkFor(cur.id);$('#cd').textContent=cur.id;renderMine();
+}
+$('#cpLnk').onclick=function(){copy($('#lnk').value)};
+$('#cpCode').onclick=function(){copy(cur.id)};
+$('#openIt').onclick=function(){window.open(linkFor(cur.id),'_blank')};
+$('#delIt').onclick=function(){delShare(cur.id).then(function(){$('#again').click()})};
+$('#again').onclick=function(){files=[];$('#list').innerHTML='';$('#txt').value='';$('#result').classList.add('hide');$('#composer').classList.remove('hide');cur=null};
+
+/* ---------- mis envíos (localStorage) ---------- */
+function getMine(){try{return JSON.parse(localStorage.getItem('mine')||'[]').filter(function(s){return left(s.expires)>0})}catch(e){return[]}}
+function saveMine(s){var l=getMine();l.unshift({id:s.id,token:s.token,expires:s.expires});localStorage.setItem('mine',JSON.stringify(l))}
+function delShare(id){
+  var s=getMine().filter(function(x){return x.id===id})[0];if(!s)return Promise.resolve();
+  return api('delete',{id:id,token:s.token},true).catch(function(){}).then(function(){
+    localStorage.setItem('mine',JSON.stringify(getMine().filter(function(x){return x.id!==id})));renderMine();toast(t('deleted'))});
+}
+function renderMine(){
+  var l=getMine(),box=$('#mineList');$('#mine').classList.toggle('hide',!l.length);box.innerHTML='';
+  l.forEach(function(s){
+    var d=document.createElement('div');d.className='file';
+    d.innerHTML='<div class="grow"><div class="nm" style="font-family:monospace">'+s.id+'</div><div class="sz">'+t('expiresShort')+' <span class="timer" data-exp="'+s.expires+'"></span></div></div><button class="btn sec sm">'+t('copyLink')+'</button><button class="btn red sm">'+t('del')+'</button>';
+    var bs=d.querySelectorAll('button');bs[0].onclick=function(){copy(linkFor(s.id))};bs[1].onclick=function(){delShare(s.id)};
+    box.appendChild(d);
+  });
+}
+
+/* ---------- recibir ---------- */
+function openCode(code){
+  code=(code||'').trim().toLowerCase();
+  var er=$('#rerr');er.classList.add('hide');
+  if(!CODE_RE.test(code)){er.textContent=t('badCode');er.classList.remove('hide');return}
+  api('info',{id:code}).then(function(d){
+    skew=d.now-Date.now()/1000;renderView(d);
+  }).catch(function(e){$('#view').classList.add('hide');$('#codeBox').classList.remove('hide');er.textContent='❌ '+e.message;er.classList.remove('hide')});
+}
+function fileUrl(id,f,inline){return API+'&action=file&id='+id+'&f='+f.id+(inline?'&inline=1':'')}
+var lastView=null;
+function renderView(d){
+  lastView=d;
+  tab('recv');$('#codeBox').classList.add('hide');
+  var v=$('#view');v.classList.remove('hide');v.innerHTML='';
+  var head=document.createElement('div');head.className='card';
+  head.innerHTML='<div class="row"><div class="grow"><b>'+t('transfer')+' <span style="font-family:monospace">'+d.id+'</span></b><div class="mut">'+t('expiresIn')+' <span class="timer" data-exp="'+d.expires+'"></span></div></div><button class="btn sec sm" id="newCode">'+t('otherCode')+'</button></div>';
+  v.appendChild(head);
+  head.querySelector('#newCode').onclick=function(){v.classList.add('hide');$('#codeBox').classList.remove('hide');history.replaceState(null,'',location.pathname)};
+  if(d.text){
+    var c=document.createElement('div');c.className='card';
+    c.innerHTML='<div class="row" style="margin-bottom:10px"><h2 class="grow" style="margin:0">'+t('text')+'</h2><button class="btn sec sm">'+t('copy')+'</button></div><div class="text"></div>';
+    c.querySelector('.text').textContent=d.text;c.querySelector('button').onclick=function(){copy(d.text)};
+    v.appendChild(c);
+  }
+  if(d.files.length){
+    var fc=document.createElement('div');fc.className='card';fc.innerHTML='<h2>'+t('files',d.files.length)+'</h2>';
+    d.files.forEach(function(f){
+      var el=document.createElement('div');el.className='file';el.style.display='block';
+      var top='<div class="row"><div class="ic">'+icon(f.type)+'</div><div class="grow"><div class="nm">'+esc(f.name)+'</div><div class="sz">'+fmt(f.size)+' · '+esc(f.type)+'</div></div><a class="btn sm" style="text-decoration:none" download="'+esc(f.name)+'" href="'+fileUrl(d.id,f,false)+'">'+t('download')+'</a></div>';
+      var pv='';
+      if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(f.type))pv='<div class="preview"><img loading="lazy" src="'+fileUrl(d.id,f,true)+'" alt=""></div>';
+      else if(/^video\/(mp4|webm|ogg|quicktime)$/.test(f.type))pv='<div class="preview"><video controls preload="metadata" src="'+fileUrl(d.id,f,true)+'"></video></div>';
+      else if(/^audio\/(mpeg|ogg|wav|x-wav|mp4|webm|aac|flac)$/.test(f.type))pv='<div class="preview"><audio controls preload="metadata" src="'+fileUrl(d.id,f,true)+'"></audio></div>';
+      else if(f.type==='application/pdf')pv='<div style="margin-top:8px"><a class="btn sec sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+fileUrl(d.id,f,true)+'">'+t('viewPdf')+'</a></div>';
+      el.innerHTML=top+pv;fc.appendChild(el);
+    });
+    v.appendChild(fc);
+  }
+  if(!d.text&&!d.files.length){var e=document.createElement('div');e.className='card mut';e.textContent=t('empty');v.appendChild(e)}
+}
+$('#codeGo').onclick=function(){openCode($('#codeIn').value)};
+$('#codeIn').onkeydown=function(e){if(e.key==='Enter')openCode(this.value)};
+
+/* ---------- reloj ---------- */
+setInterval(function(){
+  document.querySelectorAll('.timer[data-exp]').forEach(function(el){var l=left(+el.dataset.exp);el.textContent=l>0?hms(l):t('expired')});
+  if(cur){var tm=$('#tm1');var l=left(cur.expires);tm.textContent=l>0?hms(l):t('expired')}
+},1000);
+
+/* ---------- inicio ---------- */
+$('#lang').onclick=function(){
+  lang=lang==='es'?'en':'es';try{localStorage.setItem('lang',lang)}catch(e){}
+  applyLang();renderMine();
+  if(lastView&&!$('#view').classList.contains('hide'))renderView(lastView);
+};
+applyLang();
+renderMine();
+var m=location.search.match(/[?&]c=([a-z0-9]+)/i);
+if(m){tab('recv');$('#codeIn').value=m[1];openCode(m[1])}
+})();
+</script>
+</body>
+</html>
